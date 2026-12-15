@@ -23,24 +23,26 @@ namespace {
     std::mutex g_recentMtx;
     HANDLE g_logFile = INVALID_HANDLE_VALUE;
 
-    uint32_t g_targetTemps = 52;
-    uint32_t g_minExtraTemps = 24;
-    uint32_t g_maxTotalTemps = 72;
+    uint32_t g_targetTemps = 58;
+    uint32_t g_minExtraTemps = 46;
+    uint32_t g_maxTotalTemps = 128;
     uint32_t g_summaryInterval = 100;
     bool g_patchVS = true;
     bool g_patchPS = true;
     bool g_patchCS = true;
+    bool g_forcePsStyleCS = true;
     bool g_enableLog = true;
     bool g_logSkips = true;
 
     std::atomic<bool> g_deviceLost{ false };
     std::atomic<uint32_t> g_seq{ 0 };
-    std::atomic<uint32_t> g_vsPatched{ 0 }, g_vsSkipped{ 0 }, g_vsFallback{ 0 };
-    std::atomic<uint32_t> g_psPatched{ 0 }, g_psSkipped{ 0 }, g_psFallback{ 0 };
-    std::atomic<uint32_t> g_csPatched{ 0 }, g_csSkipped{ 0 }, g_csFallback{ 0 };
+    std::atomic<uint32_t> g_vsPatched{ 0 }, g_vsSkipped{ 0 }, g_vsFallback{ 0 }, g_vsPassthrough{ 0 };
+    std::atomic<uint32_t> g_psPatched{ 0 }, g_psSkipped{ 0 }, g_psFallback{ 0 }, g_psPassthrough{ 0 };
+    std::atomic<uint32_t> g_csPatched{ 0 }, g_csSkipped{ 0 }, g_csFallback{ 0 }, g_csPassthrough{ 0 };
     std::atomic<uint32_t> g_gsSeen{ 0 }, g_hsSeen{ 0 }, g_dsSeen{ 0 };
 
     std::atomic<uint32_t> g_skTemps{ 0 }, g_skRetc{ 0 }, g_skNoOut{ 0 }, g_skNoSeed{ 0 }, g_skOther{ 0 };
+    std::atomic<uint32_t> g_zeroCapWarn{ 0 }, g_bigTgWarn{ 0 };
     std::atomic<uint32_t> g_maxOldTemps{ 0 };
 
     char g_dllDir[MAX_PATH] = { 0 };
@@ -288,13 +290,13 @@ namespace {
     void MaybeLogSummary(uint32_t id) {
         if (g_summaryInterval > 0 && (id % g_summaryInterval == 0) && !g_deviceLost.load(std::memory_order_relaxed)) {
             LogMsg(true,
-                "[OZET #%u] VS(%u/%u/%u) PS(%u/%u/%u) CS(%u/%u/%u) GS=%u HS=%u DS=%u | maxOldT=%u | Skip: temps=%u retc=%u noOut=%u noSeed=%u other=%u",
+                "[OZET #%u] VS(%u/%u/%u/pt=%u) PS(%u/%u/%u/pt=%u) CS(%u/%u/%u/pt=%u) GS=%u HS=%u DS=%u | maxOldT=%u zCap=%u bigTG=%u | Skip: temps=%u retc=%u noOut=%u noSeed=%u other=%u",
                 id,
-                g_vsPatched.load(), g_vsSkipped.load(), g_vsFallback.load(),
-                g_psPatched.load(), g_psSkipped.load(), g_psFallback.load(),
-                g_csPatched.load(), g_csSkipped.load(), g_csFallback.load(),
+                g_vsPatched.load(), g_vsSkipped.load(), g_vsFallback.load(), g_vsPassthrough.load(),
+                g_psPatched.load(), g_psSkipped.load(), g_psFallback.load(), g_psPassthrough.load(),
+                g_csPatched.load(), g_csSkipped.load(), g_csFallback.load(), g_csPassthrough.load(),
                 g_gsSeen.load(), g_hsSeen.load(), g_dsSeen.load(),
-                g_maxOldTemps.load(),
+                g_maxOldTemps.load(), g_zeroCapWarn.load(), g_bigTgWarn.load(),
                 g_skTemps.load(), g_skRetc.load(), g_skNoOut.load(), g_skNoSeed.load(), g_skOther.load());
         }
     }
@@ -302,19 +304,20 @@ namespace {
     void LoadIniConfig() {
         char iniPath[MAX_PATH];
         sprintf_s(iniPath, "%s\\dxbc_cap.ini", g_dllDir);
-        g_targetTemps = GetPrivateProfileIntA("Settings", "TargetTemps", 52, iniPath);
-        g_minExtraTemps = GetPrivateProfileIntA("Settings", "MinExtraTemps", 24, iniPath);
-        g_maxTotalTemps = GetPrivateProfileIntA("Settings", "MaxTotalTemps", 72, iniPath);
+        g_targetTemps = GetPrivateProfileIntA("Settings", "TargetTemps", 58, iniPath);
+        g_minExtraTemps = GetPrivateProfileIntA("Settings", "MinExtraTemps", 46, iniPath);
+        g_maxTotalTemps = GetPrivateProfileIntA("Settings", "MaxTotalTemps", 128, iniPath);
         g_summaryInterval = GetPrivateProfileIntA("Settings", "SummaryInterval", 100, iniPath);
         g_patchVS = GetPrivateProfileIntA("Settings", "PatchVS", 1, iniPath) != 0;
         g_patchPS = GetPrivateProfileIntA("Settings", "PatchPS", 1, iniPath) != 0;
         g_patchCS = GetPrivateProfileIntA("Settings", "PatchCS", 1, iniPath) != 0;
+        g_forcePsStyleCS = GetPrivateProfileIntA("Settings", "ForcePsStyleCS", 1, iniPath) != 0;
         g_enableLog = GetPrivateProfileIntA("Settings", "EnableLog", 1, iniPath) != 0;
         g_logSkips = GetPrivateProfileIntA("Settings", "LogSkips", 1, iniPath) != 0;
 
         if (g_targetTemps < 8) g_targetTemps = 8;
-        if (g_targetTemps > 62) g_targetTemps = 62;
-        if (g_minExtraTemps > 64) g_minExtraTemps = 64;
+        if (g_targetTemps > 128) g_targetTemps = 128;
+        if (g_minExtraTemps > 128) g_minExtraTemps = 128;
         if (g_maxTotalTemps < g_targetTemps) g_maxTotalTemps = g_targetTemps;
         if (g_maxTotalTemps > 512) g_maxTotalTemps = 512;
         if (g_summaryInterval == 0) g_summaryInterval = 100;
@@ -330,9 +333,9 @@ namespace {
             g_realD3D11 = LoadLibraryA(sysPath);
             char exeName[MAX_PATH] = { 0 };
             GetModuleFileNameA(nullptr, exeName, MAX_PATH);
-            LogMsg(true, "Proxy yuklendi (%s). Real d3d11=%p | TargetTemps=%u MinExtra=%u MaxTotal=%u | VS=%d PS=%d CS=%d",
+            LogMsg(true, "Proxy yuklendi (%s). Real d3d11=%p | TargetTemps=%u MinExtra=%u MaxTotal=%u | VS=%d PS=%d CS=%d (PsStyleCS=%d)",
                 exeName, g_realD3D11, g_targetTemps, g_minExtraTemps, g_maxTotalTemps,
-                (int)g_patchVS, (int)g_patchPS, (int)g_patchCS);
+                (int)g_patchVS, (int)g_patchPS, (int)g_patchCS, (int)g_forcePsStyleCS);
             });
     }
 
@@ -368,10 +371,10 @@ namespace {
     }
 
     __declspec(noinline) bool SafePatchCall(const void* src, size_t len, std::vector<uint8_t>* out,
-        uint32_t temps, uint32_t minExtra, uint32_t maxTotal,
+        uint32_t temps, uint32_t minExtra, uint32_t maxTotal, bool forcePsStyle,
         DxbcPatcher::PatchInfo* info, const char** err, DWORD* outExc) {
         __try {
-            return DxbcPatcher::PatchDxbcForOccupancy(src, len, *out, temps, err, false, minExtra, maxTotal, info);
+            return DxbcPatcher::PatchDxbcForOccupancy(src, len, *out, temps, err, forcePsStyle, minExtra, maxTotal, info);
         }
         __except (EXCEPTION_EXECUTE_HANDLER) {
             *outExc = GetExceptionCode();
@@ -413,12 +416,16 @@ namespace {
             DxbcPatcher::PatchInfo info{};
             const char* err = nullptr;
             DWORD exc = 0;
-            if (SafePatchCall(pBytecode, len, &patched, g_targetTemps, g_minExtraTemps, g_maxTotalTemps, &info, &err, &exc)) {
+            if (SafePatchCall(pBytecode, len, &patched, g_targetTemps, g_minExtraTemps, g_maxTotalTemps, false, &info, &err, &exc)) {
                 UpdateMaxOldTemps(info.oldTemps);
                 DWORD exc2 = 0;
                 HRESULT hr = SafeCreateVS(origFn, dev, patched.data(), patched.size(), pLink, ppShader, &exc2);
                 if (SUCCEEDED(hr)) {
                     ++g_vsPatched;
+                    if (info.captureCount == 0u && info.loopCount == 0u) {
+                        uint32_t zc = ++g_zeroCapWarn;
+                        if (zc <= 20u) LogMsg(true, "[WARN #%u] VS cap=0 loop=0 oldT=%u->%u len=%zu", id, info.oldTemps, info.newTemps, (size_t)len);
+                    }
                     RecordRecent(id, "VS", "OK", info.oldTemps, info.newTemps, (uint32_t)len, (uint32_t)patched.size(),
                         info.captureCount, info.loopCount, (uint32_t)hr);
                     MaybeLogSummary(id);
@@ -444,6 +451,11 @@ namespace {
                 }
             }
         }
+        else if (!g_patchVS) {
+            ++g_vsPassthrough;
+            uint32_t oldT = PeekDxbcTemps(pBytecode, (size_t)len);
+            RecordRecent(id, "VS", "PASS", oldT, oldT, (uint32_t)len, (uint32_t)len, 0, 0, 0);
+        }
         MaybeLogSummary(id);
         return origFn(dev, pBytecode, len, pLink, ppShader);
     }
@@ -464,17 +476,22 @@ namespace {
             DxbcPatcher::PatchInfo info{};
             const char* err = nullptr;
             DWORD exc = 0;
-            if (SafePatchCall(pBytecode, len, &patched, g_targetTemps, g_minExtraTemps, g_maxTotalTemps, &info, &err, &exc)) {
+            if (SafePatchCall(pBytecode, len, &patched, g_targetTemps, g_minExtraTemps, g_maxTotalTemps, false, &info, &err, &exc)) {
                 UpdateMaxOldTemps(info.oldTemps);
                 DWORD exc2 = 0;
                 HRESULT hr = SafeCreatePS(origFn, dev, patched.data(), patched.size(), pLink, ppShader, &exc2);
                 if (SUCCEEDED(hr)) {
                     ++g_psPatched;
+                    if (info.captureCount == 0u && info.loopCount == 0u) {
+                        uint32_t zc = ++g_zeroCapWarn;
+                        if (zc <= 20u) LogMsg(true, "[WARN #%u] PS cap=0 loop=0 oldT=%u->%u len=%zu", id, info.oldTemps, info.newTemps, (size_t)len);
+                    }
                     RecordRecent(id, "PS", "OK", info.oldTemps, info.newTemps, (uint32_t)len, (uint32_t)patched.size(),
                         info.captureCount, info.loopCount, (uint32_t)hr);
                     if (!info.hasOut) {
-                        LogMsg(true, "#%u PS Ozel-Out OK (oldT=%u->%u, uav=%d, depth=%d, disc=%d)",
-                            id, info.oldTemps, info.newTemps, (int)info.hasUav, (int)info.hasDepthOut, (int)info.hasDiscard);
+                        LogMsg(true, "#%u PS Ozel-Out OK (oldT=%u->%u, uav=%d, depth=%d, disc=%d, cap=%u, loop=%u)",
+                            id, info.oldTemps, info.newTemps, (int)info.hasUav, (int)info.hasDepthOut, (int)info.hasDiscard,
+                            info.captureCount, info.loopCount);
                     }
                     MaybeLogSummary(id);
                     return hr;
@@ -504,6 +521,11 @@ namespace {
                 }
             }
         }
+        else if (!g_patchPS) {
+            ++g_psPassthrough;
+            uint32_t oldT = PeekDxbcTemps(pBytecode, (size_t)len);
+            RecordRecent(id, "PS", "PASS", oldT, oldT, (uint32_t)len, (uint32_t)len, 0, 0, 0);
+        }
         MaybeLogSummary(id);
         return origFn(dev, pBytecode, len, pLink, ppShader);
     }
@@ -524,16 +546,27 @@ namespace {
             DxbcPatcher::PatchInfo info{};
             const char* err = nullptr;
             DWORD exc = 0;
-            if (SafePatchCall(pBytecode, len, &patched, g_targetTemps, g_minExtraTemps, g_maxTotalTemps, &info, &err, &exc)) {
+            if (SafePatchCall(pBytecode, len, &patched, g_targetTemps, g_minExtraTemps, g_maxTotalTemps, g_forcePsStyleCS, &info, &err, &exc)) {
                 UpdateMaxOldTemps(info.oldTemps);
                 DWORD exc2 = 0;
                 HRESULT hr = SafeCreateCS(origFn, dev, patched.data(), patched.size(), pLink, ppShader, &exc2);
                 if (SUCCEEDED(hr)) {
                     uint32_t c = ++g_csPatched;
+                    if (info.threadGroupSize > 256u) {
+                        uint32_t bt = ++g_bigTgWarn;
+                        if (bt <= 20u) LogMsg(true, "[WARN #%u] CS tg=%u > 256! oldT=%u->%u", id, info.threadGroupSize, info.oldTemps, info.newTemps);
+                    }
+                    if (info.captureCount == 0u && info.loopCount == 0u) {
+                        uint32_t zc = ++g_zeroCapWarn;
+                        if (zc <= 20u) LogMsg(true, "[WARN #%u] CS cap=0 loop=0 tg=%u oldT=%u->%u", id, info.threadGroupSize, info.oldTemps, info.newTemps);
+                    }
                     RecordRecent(id, "CS", "OK", info.oldTemps, info.newTemps, (uint32_t)len, (uint32_t)patched.size(),
                         info.captureCount, info.loopCount, (uint32_t)hr);
-                    LogMsg(true, "#%u CS OK (toplam=%u, oldT=%u->%u, origLen=%zu, newLen=%zu)",
-                        id, c, info.oldTemps, info.newTemps, (size_t)len, patched.size());
+                    if (c <= 30u || (c % 25u == 0u) || info.threadGroupSize > 256u) {
+                        LogMsg(true, "#%u CS OK (toplam=%u, tg=%u, oldT=%u->%u, cap=%u, loop=%u, len=%zu->%zu)",
+                            id, c, info.threadGroupSize, info.oldTemps, info.newTemps,
+                            info.captureCount, info.loopCount, (size_t)len, patched.size());
+                    }
                     MaybeLogSummary(id);
                     return hr;
                 }
@@ -542,8 +575,8 @@ namespace {
                     info.captureCount, info.loopCount, (uint32_t)hr);
                 HandleDeviceError(dev, id, "CS", hr);
                 if (!g_deviceLost.load(std::memory_order_relaxed)) {
-                    LogMsg(true, "#%u CS Create FAILED (hr=0x%08X, exc=0x%08X, oldT=%u->%u)",
-                        id, (unsigned)hr, (unsigned)exc2, info.oldTemps, info.newTemps);
+                    LogMsg(true, "#%u CS Create FAILED (hr=0x%08X, exc=0x%08X, tg=%u, oldT=%u->%u)",
+                        id, (unsigned)hr, (unsigned)exc2, info.threadGroupSize, info.oldTemps, info.newTemps);
                 }
             }
             else {
@@ -551,9 +584,14 @@ namespace {
                 uint32_t sk = ++g_csSkipped;
                 CountSkipReason(err);
                 RecordRecent(id, "CS", "SKIP", info.oldTemps, 0, (uint32_t)len, 0, 0, 0, exc);
-                LogMsg(true, "[SKIP #%u] CS (sk=%u, oldT=%u, len=%zu, exc=0x%08X): %s",
-                    id, sk, info.oldTemps, (size_t)len, (unsigned)exc, err ? err : "?");
+                LogMsg(true, "[SKIP #%u] CS (sk=%u, tg=%u, oldT=%u, len=%zu, exc=0x%08X): %s",
+                    id, sk, info.threadGroupSize, info.oldTemps, (size_t)len, (unsigned)exc, err ? err : "?");
             }
+        }
+        else if (!g_patchCS) {
+            ++g_csPassthrough;
+            uint32_t oldT = PeekDxbcTemps(pBytecode, (size_t)len);
+            RecordRecent(id, "CS", "PASS", oldT, oldT, (uint32_t)len, (uint32_t)len, 0, 0, 0);
         }
         MaybeLogSummary(id);
         return origFn(dev, pBytecode, len, pLink, ppShader);

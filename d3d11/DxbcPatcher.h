@@ -11,6 +11,7 @@ namespace DxbcPatcher {
         uint32_t newTemps = 0;
         uint32_t captureCount = 0;
         uint32_t loopCount = 0;
+        uint32_t threadGroupSize = 0;
         bool hasOut = false;
         bool hasUav = false;
         bool hasDepthOut = false;
@@ -61,7 +62,7 @@ namespace DxbcPatcher {
             if (inDeclSection && op == 53u) return true;
             if (op >= 88u && op <= 106u) return true;
             if (op >= 143u && op <= 162u) return true;
-            if (op == 211u) return true;
+            if (op == 206u || op == 211u) return true;
             return false;
         }
 
@@ -76,6 +77,12 @@ namespace DxbcPatcher {
             case 68u: case 69u: case 70u: case 71u: case 72u: case 73u: case 74u:
             case 75u: case 79u: case 80u: case 82u: case 83u: case 84u: case 85u:
             case 86u: case 87u:
+            case 108u: case 109u: case 110u: case 111u:
+            case 121u: case 122u: case 123u: case 124u: case 125u:
+            case 126u: case 127u: case 128u: case 129u: case 130u: case 131u:
+            case 134u: case 135u: case 136u: case 137u: case 138u: case 139u:
+            case 140u: case 141u:
+            case 163u: case 165u: case 167u:
                 return true;
             default:
                 return false;
@@ -147,9 +154,9 @@ namespace DxbcPatcher {
     }
 
     inline bool PatchDxbcForOccupancy(const void* srcBytes, size_t srcSize,
-        std::vector<uint8_t>& outBytes, uint32_t targetTemps = 62,
+        std::vector<uint8_t>& outBytes, uint32_t targetTemps = 58,
         const char** errMsg = nullptr, bool forcePsStyle = false,
-        uint32_t minExtraTemps = 0, uint32_t maxTotalTemps = 128,
+        uint32_t minExtraTemps = 46, uint32_t maxTotalTemps = 128,
         PatchInfo* outInfo = nullptr) {
 
         auto Fail = [&](const char* msg) {
@@ -202,6 +209,7 @@ namespace DxbcPatcher {
 
         int dclTempsPos = -1;
         uint32_t oldTemps = 0;
+        uint32_t threadGroupSize = 0;
         size_t firstExecIdx = 0;
         bool inDecl = true;
 
@@ -209,6 +217,7 @@ namespace DxbcPatcher {
         int seedPrio = 0;
         uint32_t seedType = 0, seedReg = 0, seedComp = 0;
         bool seedHasIndex = false;
+        bool seedIsScalar = false;
 
         bool hasOut = false;
         uint32_t outReg = 0, outMask = 0xFu;
@@ -230,6 +239,7 @@ namespace DxbcPatcher {
 
         struct LoopEndSite { size_t insertPos; uint32_t srcReg; uint32_t srcComp; bool hasSrc; };
         std::vector<LoopEndSite> loopEndSites;
+        size_t firstLoopPos = SIZE_MAX;
         uint32_t loopDepth = 0;
         uint32_t loopBranchDepth = 0;
         bool hasLoopSrc = false;
@@ -248,29 +258,48 @@ namespace DxbcPatcher {
                         dclTempsPos = (int)i;
                         oldTemps = toks[i + 1];
                     }
+                    else if (op == 155u && len >= 4) {
+                        uint64_t tg = (uint64_t)toks[i + 1] * (uint64_t)toks[i + 2] * (uint64_t)toks[i + 3];
+                        threadGroupSize = (tg > 0xFFFFFFFFULL) ? 0xFFFFFFFFu : (uint32_t)tg;
+                    }
                     else if ((op == 95u || op == 96u || op == 97u || op == 98u || op == 99u || op == 100u) && len >= 2) {
                         uint32_t opTok = toks[i + 1];
                         uint32_t opType = (opTok >> 12) & 0xFFu;
                         uint32_t dim = (opTok >> 20) & 0x3u;
                         uint32_t mask = (opTok >> 4) & 0xFu;
+                        uint32_t numComp = opTok & 3u;
                         uint32_t comp = 0;
                         for (uint32_t c = 0; c < 4; ++c) { if (mask & (1u << c)) { comp = c; break; } }
 
-                        if ((opTok >> 31) == 0u && ((opTok & 3u) == 2u || (opTok & 3u) == 1u)) {
-                            if ((opType == 32u || opType == 34u || opType == 36u) && dim == 0u && seedPrio < 4) {
-                                hasSeed = true; seedPrio = 4; seedType = opType; seedHasIndex = false; seedReg = 0;
-                                seedComp = ((opTok & 3u) == 1u) ? 0u : comp;
+                        if ((opTok >> 31) == 0u && (numComp == 2u || numComp == 1u)) {
+                            if ((opType == 32u || opType == 34u || opType == 36u) && dim == 0u) {
+                                int prio = (opType == 36u) ? 4 : 5;
+                                if (prio > seedPrio) {
+                                    hasSeed = true; seedPrio = prio; seedType = opType;
+                                    seedHasIndex = false; seedReg = 0;
+                                    seedIsScalar = (numComp == 1u);
+                                    seedComp = seedIsScalar ? 0u : comp;
+                                }
                             }
-                            else if ((opTok & 3u) == 2u && opType == 1u && dim == 1u && len >= 3 && mask != 0u) {
+                            else if (numComp == 2u && opType == 1u && dim == 1u && len >= 3 && mask != 0u) {
                                 int prio = 1;
                                 if (op == 100u) {
-                                    prio = (len >= 4 && toks[i + len - 1] == 1u) ? 4 : 2; // SV_Position > diger PS SIV
+                                    prio = (len >= 4 && toks[i + len - 1] == 1u) ? 4 : 2;
                                 }
                                 else if (op == 98u && (((t >> 11) & 0xFu) != 1u)) {
-                                    prio = 3; // constant olmayan PS input
+                                    prio = 3;
+                                }
+                                else if (op == 96u) {
+                                    uint32_t sysVal = (len >= 4) ? toks[i + len - 1] : 0u;
+                                    prio = (sysVal == 6u) ? 3 : (sysVal == 8u) ? 1 : 2;
+                                }
+                                else if (op == 95u) {
+                                    prio = 2;
                                 }
                                 if (prio > seedPrio) {
-                                    hasSeed = true; seedPrio = prio; seedType = 1u; seedHasIndex = true; seedReg = toks[i + 2]; seedComp = comp;
+                                    hasSeed = true; seedPrio = prio; seedType = 1u;
+                                    seedHasIndex = true; seedReg = toks[i + 2];
+                                    seedComp = comp; seedIsScalar = false;
                                 }
                             }
                         }
@@ -315,10 +344,11 @@ namespace DxbcPatcher {
             }
 
             if (!inDecl) {
-                if (op == 44u) break; // LABEL: subrutinlere (call/ret) dokunma
+                if (op == 44u) break;
                 if (op == 13u) hasDiscard = true;
 
                 if (op == 48u) {
+                    if (firstLoopPos == SIZE_MAX) firstLoopPos = i;
                     if (loopDepth == 0u) { hasLoopSrc = false; loopBranchDepth = 0u; }
                     ++loopDepth;
                 }
@@ -329,31 +359,38 @@ namespace DxbcPatcher {
                     --loopDepth;
                 }
                 else if (loopDepth == 1u) {
-                    if (op == 31u || op == 76u) ++loopBranchDepth; // IF / SWITCH
-                    else if ((op == 21u || op == 23u) && loopBranchDepth > 0u) --loopBranchDepth; // ENDIF / ENDSWITCH
+                    if (op == 31u || op == 76u) ++loopBranchDepth;
+                    else if ((op == 21u || op == 23u) && loopBranchDepth > 0u) --loopBranchDepth;
                 }
 
                 if (op == 62u) retPositions.push_back(i);
                 if (op == 63u) hasRetc = true;
 
-                if ((t >> 31) == 0u && detail::IsSafeSingleDestOp(op) && len >= 3) {
-                    uint32_t opTok = toks[i + 1];
-                    uint32_t mask = (opTok >> 4) & 0xFu;
-                    if ((opTok >> 31) == 0u &&
-                        (opTok & 3u) == 2u &&
-                        ((opTok >> 2) & 3u) == 0u &&
-                        mask != 0u &&
-                        ((opTok >> 12) & 0xFFu) == 0u &&
-                        ((opTok >> 20) & 3u) == 1u &&
-                        ((opTok >> 22) & 3u) == 0u) {
-                        uint32_t dstReg = toks[i + 2];
-                        uint32_t c0 = 0;
-                        for (uint32_t c = 0; c < 4; ++c) { if (mask & (1u << c)) { c0 = c; break; } }
-                        if (loopDepth == 0u) {
-                            captureSites.push_back({ i + len, dstReg, c0 });
-                        }
-                        else if (loopDepth == 1u && loopBranchDepth == 0u && !hasLoopSrc) {
-                            hasLoopSrc = true; loopSrcReg = dstReg; loopSrcComp = c0;
+                if (detail::IsSafeSingleDestOp(op)) {
+                    size_t opIdx = i + 1;
+                    if ((t >> 31) != 0u) {
+                        while (opIdx < i + len && (toks[opIdx] >> 31) != 0u) ++opIdx;
+                        ++opIdx;
+                    }
+                    if (opIdx + 1 < i + len) {
+                        uint32_t opTok = toks[opIdx];
+                        uint32_t mask = (opTok >> 4) & 0xFu;
+                        if ((opTok >> 31) == 0u &&
+                            (opTok & 3u) == 2u &&
+                            ((opTok >> 2) & 3u) == 0u &&
+                            mask != 0u &&
+                            ((opTok >> 12) & 0xFFu) == 0u &&
+                            ((opTok >> 20) & 3u) == 1u &&
+                            ((opTok >> 22) & 3u) == 0u) {
+                            uint32_t dstReg = toks[opIdx + 1];
+                            uint32_t c0 = 0;
+                            for (uint32_t c = 0; c < 4; ++c) { if (mask & (1u << c)) { c0 = c; break; } }
+                            if (loopDepth == 0u) {
+                                captureSites.push_back({ i + len, dstReg, c0 });
+                            }
+                            else if (loopDepth == 1u && loopBranchDepth == 0u && !hasLoopSrc) {
+                                hasLoopSrc = true; loopSrcReg = dstReg; loopSrcComp = c0;
+                            }
                         }
                     }
                 }
@@ -363,6 +400,7 @@ namespace DxbcPatcher {
 
         if (outInfo) {
             outInfo->oldTemps = oldTemps;
+            outInfo->threadGroupSize = threadGroupSize;
             outInfo->hasOut = hasOut;
             outInfo->hasUav = hasUav;
             outInfo->hasDepthOut = hasDepthOut;
@@ -382,8 +420,8 @@ namespace DxbcPatcher {
 
         if (dclTempsPos >= 0 && oldTemps >= effectiveTarget) return Fail("Zaten yeterli temp register var");
         if (progType == 5u && !hasUav) return Fail("CS icinde uygun UAV yok");
-        if (progType == 1u && !hasOut) return Fail("VS/PS icinde uygun output yok"); // VS=1
-        if (progType == 0u && !hasOut && !hasUav && !hasDepthOut && !hasDiscard) // PS=0
+        if (progType == 1u && !hasOut) return Fail("VS/PS icinde uygun output yok");
+        if (progType == 0u && !hasOut && !hasUav && !hasDepthOut && !hasDiscard)
             return Fail("VS/PS icinde uygun output yok");
 
         uint32_t startReg = (dclTempsPos >= 0) ? oldTemps : 0u;
@@ -400,10 +438,11 @@ namespace DxbcPatcher {
                 };
                 toks.insert(toks.begin() + firstExecIdx, dclIn, dclIn + 2);
                 firstExecIdx += 2;
+                if (firstLoopPos != SIZE_MAX) firstLoopPos += 2;
                 for (size_t& rp : retPositions) rp += 2;
                 for (auto& cs : captureSites) cs.insertPos += 2;
                 for (auto& ls : loopEndSites) ls.insertPos += 2;
-                hasSeed = true; seedType = 34u; seedHasIndex = false; seedReg = 0; seedComp = 0;
+                hasSeed = true; seedType = 34u; seedHasIndex = false; seedReg = 0; seedComp = 0; seedIsScalar = false;
             }
             else {
                 return Fail("Thread-bazli input seed yok");
@@ -417,23 +456,50 @@ namespace DxbcPatcher {
             uint32_t dcl[2] = { 104u | (2u << 24), effectiveTarget };
             toks.insert(toks.begin() + firstExecIdx, dcl, dcl + 2);
             firstExecIdx += 2;
+            if (firstLoopPos != SIZE_MAX) firstLoopPos += 2;
             for (size_t& rp : retPositions) rp += 2;
             for (auto& cs : captureSites) cs.insertPos += 2;
             for (auto& ls : loopEndSites) ls.insertPos += 2;
         }
 
         uint32_t seedSwzCCCC = seedComp | (seedComp << 2) | (seedComp << 4) | (seedComp << 6);
+        uint32_t seedOpScalarTok = 1u | (seedType << 12) | ((seedHasIndex ? 1u : 0u) << 20);
         uint32_t seedOpSwzTok = 2u | (1u << 2) | (seedSwzCCCC << 4) | (seedType << 12) | ((seedHasIndex ? 1u : 0u) << 20);
         uint32_t seedOpSel1Tok = 2u | (2u << 2) | (seedComp << 4) | (seedType << 12) | ((seedHasIndex ? 1u : 0u) << 20);
         uint32_t uavReadTok = 2u | (1u << 2) | (0xE4u << 4) | (30u << 12) | (1u << 20);
 
         std::vector<uint32_t> prologue;
         if (useUavMode) {
-            for (uint32_t r = startReg; r <= endDataReg; ++r) {
-                prologue.push_back(54u | (8u << 24));
+            if (seedIsScalar) {
+                uint32_t movLen = 1u + 2u + (seedHasIndex ? 2u : 1u);
+                prologue.push_back(54u | (movLen << 24));
+                prologue.push_back(detail::MakeTempWrite(startReg, 0x1u)); prologue.push_back(startReg);
+                prologue.push_back(seedOpScalarTok); if (seedHasIndex) prologue.push_back(seedReg);
+
+                prologue.push_back(30u | (10u << 24));
+                prologue.push_back(detail::MakeTempWrite(startReg)); prologue.push_back(startReg);
+                prologue.push_back(detail::MakeTempSwz(startReg, 0x00u)); prologue.push_back(startReg);
+            }
+            else {
+                uint32_t instLen = 1u + 2u + (seedHasIndex ? 2u : 1u) + 5u;
+                prologue.push_back(30u | (instLen << 24));
+                prologue.push_back(detail::MakeTempWrite(startReg)); prologue.push_back(startReg);
+                prologue.push_back(seedOpSwzTok); if (seedHasIndex) prologue.push_back(seedReg);
+            }
+            prologue.push_back(detail::MakeImm4Tok());
+            prologue.push_back(0x13579BDFu); prologue.push_back(0x2468ACE1u);
+            prologue.push_back(0x31415927u); prologue.push_back(0x27182818u);
+
+            for (uint32_t r = startReg + 1u; r <= endDataReg; ++r) {
+                uint32_t opCode = (r & 1u) ? 87u : 30u;
+                prologue.push_back(opCode | (10u << 24));
                 prologue.push_back(detail::MakeTempWrite(r)); prologue.push_back(r);
+                prologue.push_back(detail::MakeTempSwz(r - 1u)); prologue.push_back(r - 1u);
                 prologue.push_back(detail::MakeImm4Tok());
-                prologue.push_back(0u); prologue.push_back(0u); prologue.push_back(0u); prologue.push_back(0u);
+                prologue.push_back(0x9E3779B9u * r);
+                prologue.push_back(0x85EBCA6Bu * (r + 3u));
+                prologue.push_back(0xC2B2AE35u ^ (r * 0x27D4EB2Fu));
+                prologue.push_back(0x165667B1u + r * 1013904223u);
             }
 
             if (uavKind == 158u) {
@@ -475,7 +541,8 @@ namespace DxbcPatcher {
             uint32_t andLen = 1u + 2u + (seedHasIndex ? 2u : 1u) + 2u;
             prologue.push_back(1u | (andLen << 24));
             prologue.push_back(detail::MakeTempWrite(condReg, 0x4u)); prologue.push_back(condReg);
-            prologue.push_back(seedOpSel1Tok); if (seedHasIndex) prologue.push_back(seedReg);
+            prologue.push_back(seedIsScalar ? seedOpScalarTok : seedOpSel1Tok);
+            if (seedHasIndex) prologue.push_back(seedReg);
             prologue.push_back(detail::MakeImm1Tok()); prologue.push_back(255u);
 
             prologue.push_back(31u | (1u << 18) | (3u << 24));
@@ -511,10 +578,22 @@ namespace DxbcPatcher {
             prologue.push_back(21u | (1u << 24));
         }
         else {
-            uint32_t instLen = 1u + 2u + (seedHasIndex ? 2u : 1u) + 5u;
-            prologue.push_back(30u | (instLen << 24));
-            prologue.push_back(detail::MakeTempWrite(startReg)); prologue.push_back(startReg);
-            prologue.push_back(seedOpSwzTok); if (seedHasIndex) prologue.push_back(seedReg);
+            if (seedIsScalar) {
+                uint32_t movLen = 1u + 2u + (seedHasIndex ? 2u : 1u);
+                prologue.push_back(54u | (movLen << 24));
+                prologue.push_back(detail::MakeTempWrite(startReg, 0x1u)); prologue.push_back(startReg);
+                prologue.push_back(seedOpScalarTok); if (seedHasIndex) prologue.push_back(seedReg);
+
+                prologue.push_back(30u | (10u << 24));
+                prologue.push_back(detail::MakeTempWrite(startReg)); prologue.push_back(startReg);
+                prologue.push_back(detail::MakeTempSwz(startReg, 0x00u)); prologue.push_back(startReg);
+            }
+            else {
+                uint32_t instLen = 1u + 2u + (seedHasIndex ? 2u : 1u) + 5u;
+                prologue.push_back(30u | (instLen << 24));
+                prologue.push_back(detail::MakeTempWrite(startReg)); prologue.push_back(startReg);
+                prologue.push_back(seedOpSwzTok); if (seedHasIndex) prologue.push_back(seedReg);
+            }
             prologue.push_back(detail::MakeImm4Tok());
             prologue.push_back(0x13579BDFu); prologue.push_back(0x2468ACE1u);
             prologue.push_back(0x31415927u); prologue.push_back(0x27182818u);
@@ -580,10 +659,25 @@ namespace DxbcPatcher {
                 };
 
             if (useUavMode) {
-                epilogue.push_back(31u | (1u << 18) | (3u << 24));
+                epilogue.push_back(32u | (7u << 24));
+                epilogue.push_back(detail::MakeTempWrite(condReg, 0x2u)); epilogue.push_back(condReg);
+                epilogue.push_back(detail::MakeTempSel1(1u)); epilogue.push_back(accReg);
+                epilogue.push_back(detail::MakeImm1Tok()); epilogue.push_back(0x9ABCDEF0u);
+
+                epilogue.push_back(32u | (7u << 24));
+                epilogue.push_back(detail::MakeTempWrite(condReg, 0x4u)); epilogue.push_back(condReg);
+                epilogue.push_back(detail::MakeTempSel1(0u)); epilogue.push_back(accReg);
+                epilogue.push_back(detail::MakeImm1Tok()); epilogue.push_back(0x13572468u);
+
+                epilogue.push_back(1u | (7u << 24));
+                epilogue.push_back(detail::MakeTempWrite(condReg, 0x2u)); epilogue.push_back(condReg);
+                epilogue.push_back(detail::MakeTempSel1(1u)); epilogue.push_back(condReg);
+                epilogue.push_back(detail::MakeTempSel1(2u)); epilogue.push_back(condReg);
+
+                epilogue.push_back(1u | (7u << 24));
+                epilogue.push_back(detail::MakeTempWrite(condReg, 0x1u)); epilogue.push_back(condReg);
                 epilogue.push_back(detail::MakeTempSel1(0u)); epilogue.push_back(condReg);
-                EmitUavStoreAcc();
-                epilogue.push_back(21u | (1u << 24));
+                epilogue.push_back(detail::MakeTempSel1(1u)); epilogue.push_back(condReg);
             }
             else {
                 epilogue.push_back(32u | (7u << 24));
@@ -600,37 +694,37 @@ namespace DxbcPatcher {
                 epilogue.push_back(detail::MakeTempWrite(condReg, 0x1u)); epilogue.push_back(condReg);
                 epilogue.push_back(detail::MakeTempSel1(0u)); epilogue.push_back(condReg);
                 epilogue.push_back(detail::MakeTempSel1(1u)); epilogue.push_back(condReg);
+            }
 
-                if (progType == 0u && !hasOut && !hasUav && !hasDepthOut && hasDiscard) { // PS=0
-                    epilogue.push_back(13u | (1u << 18) | (3u << 24)); // discard_nz condReg.x
-                    epilogue.push_back(detail::MakeTempSel1(0u)); epilogue.push_back(condReg);
+            if (progType == 0u && !hasOut && !hasUav && !hasDepthOut && hasDiscard) {
+                epilogue.push_back(13u | (1u << 18) | (3u << 24)); // discard_nz condReg.x
+                epilogue.push_back(detail::MakeTempSel1(0u)); epilogue.push_back(condReg);
+            }
+            else {
+                epilogue.push_back(31u | (1u << 18) | (3u << 24));
+                epilogue.push_back(detail::MakeTempSel1(0u)); epilogue.push_back(condReg);
+
+                if (progType == 5u || (!hasOut && hasUav)) {
+                    EmitUavStoreAcc();
+                }
+                else if (hasOut) {
+                    uint32_t outTok = 2u | (0u << 2) | ((outMask & 0xFu) << 4) | (2u << 12) | (1u << 20);
+                    epilogue.push_back(54u | (5u << 24));
+                    epilogue.push_back(outTok); epilogue.push_back(outReg);
+                    epilogue.push_back(detail::MakeTempSwz(accReg, 0x00u)); epilogue.push_back(accReg);
                 }
                 else {
-                    epilogue.push_back(31u | (1u << 18) | (3u << 24));
-                    epilogue.push_back(detail::MakeTempSel1(0u)); epilogue.push_back(condReg);
-
-                    if (progType == 5u || (!hasOut && hasUav)) {
-                        EmitUavStoreAcc();
-                    }
-                    else if (hasOut) {
-                        uint32_t outTok = 2u | (0u << 2) | ((outMask & 0xFu) << 4) | (2u << 12) | (1u << 20);
-                        epilogue.push_back(54u | (5u << 24));
-                        epilogue.push_back(outTok); epilogue.push_back(outReg);
+                    epilogue.push_back(54u | (4u << 24)); // mov oDepth*, accReg.x
+                    epilogue.push_back(depthOutTok);
+                    if ((depthOutTok & 3u) == 2u) {
                         epilogue.push_back(detail::MakeTempSwz(accReg, 0x00u)); epilogue.push_back(accReg);
                     }
                     else {
-                        epilogue.push_back(54u | (4u << 24)); // mov oDepth*, accReg.x
-                        epilogue.push_back(depthOutTok);
-                        if ((depthOutTok & 3u) == 2u) {
-                            epilogue.push_back(detail::MakeTempSwz(accReg, 0x00u)); epilogue.push_back(accReg);
-                        }
-                        else {
-                            epilogue.push_back(detail::MakeTempSel1(0u)); epilogue.push_back(accReg);
-                        }
+                        epilogue.push_back(detail::MakeTempSel1(0u)); epilogue.push_back(accReg);
                     }
-
-                    epilogue.push_back(21u | (1u << 24));
                 }
+
+                epilogue.push_back(21u | (1u << 24));
             }
         }
 
@@ -638,22 +732,30 @@ namespace DxbcPatcher {
         std::vector<Ins> insertions;
         insertions.push_back({ firstExecIdx, 0, std::move(prologue) });
 
-        if (!useUavMode && captureSites.size() >= 1u && endDataReg > startReg) {
-            uint32_t regSlots = endDataReg - startReg;
+        if (!useUavMode && captureSites.size() >= 1u && endDataReg >= startReg) {
+            uint32_t regSlots = endDataReg - startReg + 1u;
             size_t siteCount = captureSites.size();
             std::vector<std::vector<uint32_t>> perSite(siteCount);
             for (uint32_t m = 0; m < regSlots; ++m) {
                 size_t siteIdx = (size_t)((uint64_t)m * siteCount / regSlots);
                 const auto& site = captureSites[siteIdx];
-                uint32_t dstR = startReg + 1u + m;
+                uint32_t dstR = endDataReg - m;
                 uint32_t c = site.srcComp;
                 uint32_t swzCCCC = c | (c << 2) | (c << 4) | (c << 6);
-                uint32_t opMix = (dstR & 1u) ? 30u : 87u; // tek=IADD, cift=XOR
+                uint32_t opMix1 = (dstR & 1u) ? 30u : 87u; // tek=IADD, cift=XOR
                 auto& v = perSite[siteIdx];
-                v.push_back(opMix | (7u << 24));
+                v.push_back(opMix1 | (7u << 24));
                 v.push_back(detail::MakeTempWrite(dstR)); v.push_back(dstR);
-                v.push_back(detail::MakeTempSwz(dstR, 0x39u)); v.push_back(dstR); // .yzwx rotasyonu
+                v.push_back(detail::MakeTempSwz(dstR, 0x39u)); v.push_back(dstR); // .yzwx
                 v.push_back(detail::MakeTempSwz(site.srcReg, swzCCCC)); v.push_back(site.srcReg);
+
+                if (dstR < endDataReg) {
+                    uint32_t opMix2 = (dstR & 1u) ? 87u : 30u; // zit op
+                    v.push_back(opMix2 | (7u << 24));
+                    v.push_back(detail::MakeTempWrite(dstR)); v.push_back(dstR);
+                    v.push_back(detail::MakeTempSwz(dstR)); v.push_back(dstR);
+                    v.push_back(detail::MakeTempSwz(dstR + 1u, 0x4Eu)); v.push_back(dstR + 1u); // .zwxy
+                }
             }
             for (size_t sIdx = 0; sIdx < siteCount; ++sIdx) {
                 if (!perSite[sIdx].empty()) {
@@ -662,32 +764,78 @@ namespace DxbcPatcher {
             }
         }
 
-        if (!useUavMode && !loopEndSites.empty() && captureSites.size() < 2u && endDataReg >= startReg) {
-            for (const auto& ls : loopEndSites) {
-                std::vector<uint32_t> lmix;
-                if (ls.hasSrc) {
-                    uint32_t c = ls.srcComp;
-                    uint32_t swzCCCC = c | (c << 2) | (c << 4) | (c << 6);
-                    lmix.push_back(30u | (7u << 24)); // IADD
-                    lmix.push_back(detail::MakeTempWrite(startReg)); lmix.push_back(startReg);
-                    lmix.push_back(detail::MakeTempSwz(startReg, 0x39u)); lmix.push_back(startReg);
-                    lmix.push_back(detail::MakeTempSwz(ls.srcReg, swzCCCC)); lmix.push_back(ls.srcReg);
+        if (!useUavMode && !loopEndSites.empty() && endDataReg >= startReg) {
+            if (captureSites.size() < 2u) {
+                for (const auto& ls : loopEndSites) {
+                    std::vector<uint32_t> lmix;
+                    if (ls.hasSrc) {
+                        uint32_t c = ls.srcComp;
+                        uint32_t swzCCCC = c | (c << 2) | (c << 4) | (c << 6);
+                        lmix.push_back(30u | (7u << 24)); // IADD
+                        lmix.push_back(detail::MakeTempWrite(startReg)); lmix.push_back(startReg);
+                        lmix.push_back(detail::MakeTempSwz(startReg, 0x39u)); lmix.push_back(startReg);
+                        lmix.push_back(detail::MakeTempSwz(ls.srcReg, swzCCCC)); lmix.push_back(ls.srcReg);
+                    }
+                    else if (seedIsScalar) {
+                        uint32_t movLen = 1u + 2u + (seedHasIndex ? 2u : 1u);
+                        lmix.push_back(54u | (movLen << 24));
+                        lmix.push_back(detail::MakeTempWrite(accReg, 0x1u)); lmix.push_back(accReg);
+                        lmix.push_back(seedOpScalarTok); if (seedHasIndex) lmix.push_back(seedReg);
+
+                        lmix.push_back(30u | (7u << 24));
+                        lmix.push_back(detail::MakeTempWrite(startReg)); lmix.push_back(startReg);
+                        lmix.push_back(detail::MakeTempSwz(startReg, 0x39u)); lmix.push_back(startReg);
+                        lmix.push_back(detail::MakeTempSwz(accReg, 0x00u)); lmix.push_back(accReg);
+                    }
+                    else {
+                        uint32_t xLen = 1u + 2u + 2u + (seedHasIndex ? 2u : 1u);
+                        lmix.push_back(30u | (xLen << 24)); // IADD
+                        lmix.push_back(detail::MakeTempWrite(startReg)); lmix.push_back(startReg);
+                        lmix.push_back(detail::MakeTempSwz(startReg, 0x39u)); lmix.push_back(startReg);
+                        lmix.push_back(seedOpSwzTok); if (seedHasIndex) lmix.push_back(seedReg);
+                    }
+                    for (uint32_t r = startReg + 1u; r <= endDataReg; ++r) {
+                        uint32_t opLoop = (r & 1u) ? 30u : 87u; // tek=IADD, cift=XOR
+                        lmix.push_back(opLoop | (7u << 24));
+                        lmix.push_back(detail::MakeTempWrite(r)); lmix.push_back(r);
+                        lmix.push_back(detail::MakeTempSwz(r, 0x39u)); lmix.push_back(r);
+                        lmix.push_back(detail::MakeTempSwz(startReg)); lmix.push_back(startReg);
+                    }
+                    insertions.push_back({ ls.insertPos, 1, std::move(lmix) });
                 }
-                else {
-                    uint32_t xLen = 1u + 2u + 2u + (seedHasIndex ? 2u : 1u);
-                    lmix.push_back(30u | (xLen << 24)); // IADD
-                    lmix.push_back(detail::MakeTempWrite(startReg)); lmix.push_back(startReg);
-                    lmix.push_back(detail::MakeTempSwz(startReg, 0x39u)); lmix.push_back(startReg);
-                    lmix.push_back(seedOpSwzTok); if (seedHasIndex) lmix.push_back(seedReg);
+            }
+            else if (firstLoopPos < captureSites[0].insertPos) {
+                for (const auto& ls : loopEndSites) {
+                    if (ls.insertPos > captureSites[0].insertPos) continue;
+                    std::vector<uint32_t> lmix;
+                    if (ls.hasSrc) {
+                        uint32_t c = ls.srcComp;
+                        uint32_t swzCCCC = c | (c << 2) | (c << 4) | (c << 6);
+                        lmix.push_back(30u | (7u << 24));
+                        lmix.push_back(detail::MakeTempWrite(endDataReg)); lmix.push_back(endDataReg);
+                        lmix.push_back(detail::MakeTempSwz(endDataReg, 0x39u)); lmix.push_back(endDataReg);
+                        lmix.push_back(detail::MakeTempSwz(ls.srcReg, swzCCCC)); lmix.push_back(ls.srcReg);
+                    }
+                    else if (seedIsScalar) {
+                        uint32_t movLen = 1u + 2u + (seedHasIndex ? 2u : 1u);
+                        lmix.push_back(54u | (movLen << 24));
+                        lmix.push_back(detail::MakeTempWrite(accReg, 0x1u)); lmix.push_back(accReg);
+                        lmix.push_back(seedOpScalarTok); if (seedHasIndex) lmix.push_back(seedReg);
+
+                        lmix.push_back(30u | (7u << 24));
+                        lmix.push_back(detail::MakeTempWrite(endDataReg)); lmix.push_back(endDataReg);
+                        lmix.push_back(detail::MakeTempSwz(endDataReg, 0x39u)); lmix.push_back(endDataReg);
+                        lmix.push_back(detail::MakeTempSwz(accReg, 0x00u)); lmix.push_back(accReg);
+                    }
+                    else {
+                        uint32_t xLen = 1u + 2u + 2u + (seedHasIndex ? 2u : 1u);
+                        lmix.push_back(30u | (xLen << 24));
+                        lmix.push_back(detail::MakeTempWrite(endDataReg)); lmix.push_back(endDataReg);
+                        lmix.push_back(detail::MakeTempSwz(endDataReg, 0x39u)); lmix.push_back(endDataReg);
+                        lmix.push_back(seedOpSwzTok); if (seedHasIndex) lmix.push_back(seedReg);
+                    }
+                    insertions.push_back({ ls.insertPos, 1, std::move(lmix) });
                 }
-                for (uint32_t r = startReg + 1u; r <= endDataReg; ++r) {
-                    uint32_t opLoop = (r & 1u) ? 30u : 87u; // tek=IADD, cift=XOR
-                    lmix.push_back(opLoop | (7u << 24));
-                    lmix.push_back(detail::MakeTempWrite(r)); lmix.push_back(r);
-                    lmix.push_back(detail::MakeTempSwz(r, 0x39u)); lmix.push_back(r);
-                    lmix.push_back(detail::MakeTempSwz(startReg)); lmix.push_back(startReg);
-                }
-                insertions.push_back({ ls.insertPos, 1, std::move(lmix) });
             }
         }
 
@@ -753,6 +901,7 @@ namespace DxbcPatcher {
             outInfo->newTemps = effectiveTarget;
             outInfo->captureCount = (uint32_t)captureSites.size();
             outInfo->loopCount = (uint32_t)loopEndSites.size();
+            outInfo->threadGroupSize = threadGroupSize;
         }
         if (errMsg) *errMsg = nullptr;
         return true;
