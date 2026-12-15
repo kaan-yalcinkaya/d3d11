@@ -1,0 +1,151 @@
+[18:27:11.535] Proxy yuklendi (C:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe). Real d3d11=00007FFD107B0000 | TargetTemps=58 MinExtra=24 MaxTotal=72 | VS=1 PS=1 CS=0
+[18:27:12.161] ID3D11Device vtable kancalandi! vtbl=00007FFD10989148 (slot=0)
+[18:27:12.691] [SKIP #2] PS oldT=0 len=508 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 89(00208E46,r0) 101(001020F2,r0) 
+[18:27:14.846] [SKIP #30] PS oldT=0 len=396 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 101(001020F2,r0) 
+[18:27:16.857] [SKIP #100] PS oldT=0 len=268 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 89(00208E46,r0) 101(001020F2,r0) 
+[18:27:16.858] [OZET #100] VS(43/0/0) PS(33/3/0) CS(0/0/0) GS=0 HS=0 DS=0 | maxOldT=36 | Skip: temps=0 retc=0 noOut=0 noSeed=3 other=0
+[18:27:20.711] #110 PS Ozel-Out OK (oldT=1->58, uav=0, depth=1, disc=0)
+[18:27:25.692] [PASS] GS #1 len=2348 oldT=4
+[18:27:25.693] [PASS] GS #2 len=2680 oldT=5
+[18:27:25.694] [PASS] GS #3 len=2404 oldT=4
+[18:27:25.694] [PASS] GS #4 len=2736 oldT=5
+[18:27:25.697] [PASS] GS #5 len=2256 oldT=5
+[18:27:25.697] [PASS] GS #6 len=4840 oldT=17
+[18:27:26.952] [OZET #200] VS(81/0/0) PS(91/3/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=36 | Skip: temps=0 retc=0 noOut=0 noSeed=3 other=0
+[18:27:28.028] [OZET #300] VS(139/0/0) PS(131/3/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=42 | Skip: temps=0 retc=0 noOut=0 noSeed=3 other=0
+[18:27:28.732] [OZET #400] VS(206/0/0) PS(164/3/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=51 | Skip: temps=0 retc=0 noOut=0 noSeed=3 other=0
+[18:27:28.748] [SKIP #407] PS oldT=0 len=384 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 101(001020F2,r0) 
+[18:27:29.283] [OZET #500] VS(242/0/0) PS(226/4/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=52 | Skip: temps=0 retc=0 noOut=0 noSeed=4 other=0
+[18:27:30.147] [OZET #600] VS(270/0/0) PS(297/4/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=4 other=0
+[18:27:30.618] [SKIP #667] PS oldT=0 len=216 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 101(001020F2,r0) 
+[18:27:30.990] [OZET #700] VS(300/0/0) PS(366/5/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=5 other=0
+[18:27:31.438] [OZET #800] VS(319/0/0) PS(449/5/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=5 other=0
+[18:27:32.663] [OZET #900] VS(346/0/0) PS(519/5/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=5 other=0
+[18:27:33.823] [SKIP #1014] PS oldT=0 len=384 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 101(001020F2,r0) 
+[18:27:33.832] [OZET #1000] VS(373/0/0) PS(591/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:34.525] [OZET #1100] VS(404/0/0) PS(648/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:35.168] [OZET #1200] VS(404/0/0) PS(748/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:36.122] [OZET #1300] VS(409/0/0) PS(845/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:36.413] #1322 PS Ozel-Out OK (oldT=17->58, uav=0, depth=1, disc=1)
+[18:27:36.425] #1324 PS Ozel-Out OK (oldT=24->58, uav=0, depth=1, disc=1)
+[18:27:37.830] #1398 PS Ozel-Out OK (oldT=4->58, uav=0, depth=1, disc=0)
+[18:27:38.002] [OZET #1400] VS(432/0/0) PS(936/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:39.113] [OZET #1500] VS(444/0/0) PS(1012/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:39.847] [OZET #1600] VS(448/0/0) PS(1097/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=59 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:42.458] [OZET #1700] VS(457/0/0) PS(1206/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:46.625] [OZET #1800] VS(471/0/0) PS(1273/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:48.455] [OZET #1900] VS(471/0/0) PS(1374/6/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=6 other=0
+[18:27:52.521] [SKIP #1981] PS oldT=0 len=180 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 101(001020F2,r0) 
+[18:27:53.266] [OZET #2000] VS(476/0/0) PS(1477/7/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=7 other=0
+[18:27:55.509] [OZET #2100] VS(487/0/0) PS(1556/7/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=7 other=0
+[18:27:57.737] [OZET #2200] VS(512/0/0) PS(1635/7/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=7 other=0
+[18:27:59.876] [OZET #2300] VS(529/0/0) PS(1714/7/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=7 other=0
+[18:28:00.931] [SKIP #2335] PS oldT=0 len=408 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 101(001020F2,r0) 
+[18:28:00.982] [SKIP #2339] PS oldT=0 len=432 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 101(001020F2,r0) 
+[18:28:01.045] [SKIP #2343] PS oldT=0 len=432 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 101(001020F2,r0) 
+[18:28:02.537] [OZET #2400] VS(553/0/0) PS(1799/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:05.109] [OZET #2500] VS(591/0/0) PS(1887/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:06.099] [OZET #2600] VS(629/0/0) PS(1918/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:08.954] [OZET #2700] VS(681/0/0) PS(2001/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:09.748] [OZET #2800] VS(708/0/0) PS(2032/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:11.377] [OZET #2900] VS(761/0/0) PS(2093/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:12.650] [OZET #3000] VS(772/0/0) PS(2168/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:13.323] [OZET #3100] VS(781/0/0) PS(2259/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:14.125] [OZET #3200] VS(795/0/0) PS(2361/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:14.364] [OZET #3300] VS(800/0/0) PS(2383/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:14.387] #3324 PS Ozel-Out OK (oldT=4->58, uav=0, depth=1, disc=0)
+[18:28:14.388] #3327 PS Ozel-Out OK (oldT=1->58, uav=0, depth=1, disc=0)
+[18:28:14.390] #3323 PS Ozel-Out OK (oldT=4->58, uav=0, depth=1, disc=0)
+[18:28:14.397] #3326 PS Ozel-Out OK (oldT=4->58, uav=0, depth=1, disc=0)
+[18:28:14.398] #3330 PS Ozel-Out OK (oldT=1->58, uav=0, depth=1, disc=0)
+[18:28:14.398] #3322 PS Ozel-Out OK (oldT=1->58, uav=0, depth=1, disc=0)
+[18:28:14.399] #3325 PS Ozel-Out OK (oldT=1->58, uav=0, depth=1, disc=0)
+[18:28:14.412] #3329 PS Ozel-Out OK (oldT=4->58, uav=0, depth=1, disc=0)
+[18:28:14.412] #3328 PS Ozel-Out OK (oldT=1->58, uav=0, depth=1, disc=0)
+[18:28:14.413] #3334 PS Ozel-Out OK (oldT=2->58, uav=0, depth=1, disc=0)
+[18:28:14.421] #3331 PS Ozel-Out OK (oldT=4->58, uav=0, depth=1, disc=0)
+[18:28:14.422] #3337 PS Ozel-Out OK (oldT=6->58, uav=0, depth=1, disc=0)
+[18:28:14.430] #3332 PS Ozel-Out OK (oldT=1->58, uav=0, depth=1, disc=0)
+[18:28:14.431] #3333 PS Ozel-Out OK (oldT=6->58, uav=0, depth=1, disc=0)
+[18:28:14.432] #3339 PS Ozel-Out OK (oldT=6->58, uav=0, depth=1, disc=0)
+[18:28:14.440] #3335 PS Ozel-Out OK (oldT=6->58, uav=0, depth=1, disc=0)
+[18:28:14.441] #3336 PS Ozel-Out OK (oldT=2->58, uav=0, depth=1, disc=0)
+[18:28:14.442] #3342 PS Ozel-Out OK (oldT=2->58, uav=0, depth=1, disc=0)
+[18:28:14.448] #3338 PS Ozel-Out OK (oldT=2->58, uav=0, depth=1, disc=0)
+[18:28:14.449] #3345 PS Ozel-Out OK (oldT=6->58, uav=0, depth=1, disc=0)
+[18:28:14.460] #3340 PS Ozel-Out OK (oldT=2->58, uav=0, depth=1, disc=0)
+[18:28:14.461] #3347 PS Ozel-Out OK (oldT=6->58, uav=0, depth=1, disc=0)
+[18:28:14.466] #3341 PS Ozel-Out OK (oldT=6->58, uav=0, depth=1, disc=0)
+[18:28:14.472] #3344 PS Ozel-Out OK (oldT=2->58, uav=0, depth=1, disc=0)
+[18:28:14.481] #3346 PS Ozel-Out OK (oldT=2->58, uav=0, depth=1, disc=0)
+[18:28:14.482] #3343 PS Ozel-Out OK (oldT=6->58, uav=0, depth=1, disc=0)
+[18:28:14.499] #3348 PS Ozel-Out OK (oldT=2->58, uav=0, depth=1, disc=0)
+[18:28:14.659] #3385 PS Ozel-Out OK (oldT=2->58, uav=0, depth=1, disc=0)
+[18:28:14.767] [OZET #3400] VS(815/0/0) PS(2450/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:14.943] [OZET #3500] VS(820/0/0) PS(2455/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:14.980] [OZET #3600] VS(820/0/0) PS(2456/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:15.010] [OZET #3700] VS(820/0/0) PS(2456/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:15.038] [OZET #3800] VS(820/0/0) PS(2456/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:15.071] [OZET #3900] VS(820/0/0) PS(2456/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:15.101] [OZET #4000] VS(823/0/0) PS(2456/10/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=10 other=0
+[18:28:15.152] [SKIP #4011] PS oldT=0 len=180 uav=0 depth=0 disc=0 extOut=0 exc=0x00000000: Thread-bazli input seed yok 106 101(001020F2,r0) 
+[18:28:15.217] [OZET #4100] VS(829/0/0) PS(2471/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:15.564] [OZET #4200] VS(837/0/0) PS(2536/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:16.092] [OZET #4300] VS(871/0/0) PS(2582/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:16.709] [OZET #4400] VS(887/0/0) PS(2669/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:17.362] [OZET #4500] VS(892/0/0) PS(2759/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:18.084] [OZET #4600] VS(893/0/0) PS(2865/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:19.101] [OZET #4700] VS(893/0/0) PS(2958/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:20.468] [OZET #4800] VS(893/0/0) PS(3065/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:21.814] [OZET #4900] VS(893/0/0) PS(3169/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:23.067] [OZET #5000] VS(893/0/0) PS(3258/11/0) CS(0/0/0) GS=6 HS=0 DS=0 | maxOldT=63 | Skip: temps=0 retc=0 noOut=0 noSeed=11 other=0
+[18:28:24.688] === [GPU DEVICE LOST!] Trigger=#5099 PS hr=0x887A0005 | GetDeviceRemovedReason=0x887A0006 (exc=0x00000000) ===
+[18:28:24.699] [RECENT] #5047 PS OK oldT=10->58 len=8808->13392 cap=232 loop=0 hr=0x00000000
+[18:28:24.700] [RECENT] #5056 PS OK oldT=10->58 len=9412->13996 cap=252 loop=0 hr=0x00000000
+[18:28:24.700] [RECENT] #5049 PS OK oldT=10->58 len=8892->13476 cap=234 loop=0 hr=0x00000000
+[18:28:24.701] [RECENT] #5058 PS OK oldT=10->58 len=9496->14080 cap=254 loop=0 hr=0x00000000
+[18:28:24.701] [RECENT] #5051 PS OK oldT=10->58 len=10136->14720 cap=275 loop=0 hr=0x00000000
+[18:28:24.701] [RECENT] #5060 PS OK oldT=10->58 len=10740->15324 cap=295 loop=0 hr=0x00000000
+[18:28:24.702] [RECENT] #5053 PS OK oldT=10->58 len=9776->14360 cap=261 loop=0 hr=0x00000000
+[18:28:24.702] [RECENT] #5062 PS OK oldT=10->58 len=10260->14844 cap=277 loop=0 hr=0x00000000
+[18:28:24.703] [RECENT] #5055 PS OK oldT=10->58 len=9452->14036 cap=253 loop=0 hr=0x00000000
+[18:28:24.703] [RECENT] #5057 PS OK oldT=10->58 len=9412->13996 cap=252 loop=0 hr=0x00000000
+[18:28:24.703] [RECENT] #5059 PS OK oldT=10->58 len=9540->14124 cap=255 loop=0 hr=0x00000000
+[18:28:24.704] [RECENT] #5061 PS OK oldT=10->58 len=9300->13884 cap=252 loop=0 hr=0x00000000
+[18:28:24.704] [RECENT] #5063 PS OK oldT=10->58 len=10260->14844 cap=277 loop=0 hr=0x00000000
+[18:28:24.705] [RECENT] #5064 PS OK oldT=10->58 len=9936->14520 cap=269 loop=0 hr=0x00000000
+[18:28:24.705] [RECENT] #5067 PS OK oldT=10->58 len=9980->14564 cap=270 loop=0 hr=0x00000000
+[18:28:24.706] [RECENT] #5065 PS OK oldT=10->58 len=9896->14480 cap=268 loop=0 hr=0x00000000
+[18:28:24.706] [RECENT] #5066 PS OK oldT=10->58 len=9896->14480 cap=268 loop=0 hr=0x00000000
+[18:28:24.707] [RECENT] #5068 PS OK oldT=10->58 len=10024->14608 cap=271 loop=0 hr=0x00000000
+[18:28:24.707] [RECENT] #5070 PS OK oldT=10->58 len=9736->14320 cap=250 loop=0 hr=0x00000000
+[18:28:24.708] [RECENT] #5071 PS OK oldT=10->58 len=10720->15304 cap=274 loop=0 hr=0x00000000
+[18:28:24.708] [RECENT] #5069 PS OK oldT=10->58 len=11224->15808 cap=311 loop=0 hr=0x00000000
+[18:28:24.709] [RECENT] #5072 PS OK oldT=10->58 len=10720->15304 cap=274 loop=0 hr=0x00000000
+[18:28:24.709] [RECENT] #5073 PS OK oldT=10->58 len=10396->14980 cap=266 loop=0 hr=0x00000000
+[18:28:24.710] [RECENT] #5074 PS OK oldT=10->58 len=10356->14940 cap=265 loop=0 hr=0x00000000
+[18:28:24.710] [RECENT] #5075 PS OK oldT=10->58 len=10356->14940 cap=265 loop=0 hr=0x00000000
+[18:28:24.711] [RECENT] #5076 PS OK oldT=10->58 len=10440->15024 cap=267 loop=0 hr=0x00000000
+[18:28:24.711] [RECENT] #5077 PS OK oldT=10->58 len=10484->15068 cap=268 loop=0 hr=0x00000000
+[18:28:24.711] [RECENT] #5078 PS OK oldT=10->58 len=11684->16268 cap=308 loop=0 hr=0x00000000
+[18:28:24.712] [RECENT] #5079 PS OK oldT=10->58 len=10220->14804 cap=266 loop=0 hr=0x00000000
+[18:28:24.712] [RECENT] #5080 PS OK oldT=10->58 len=11204->15788 cap=290 loop=0 hr=0x00000000
+[18:28:24.713] [RECENT] #5082 PS OK oldT=10->58 len=10880->15464 cap=282 loop=0 hr=0x00000000
+[18:28:24.713] [RECENT] #5081 PS OK oldT=10->58 len=11204->15788 cap=290 loop=0 hr=0x00000000
+[18:28:24.714] [RECENT] #5083 PS OK oldT=10->58 len=10840->15424 cap=281 loop=0 hr=0x00000000
+[18:28:24.715] [RECENT] #5084 PS OK oldT=10->58 len=10840->15424 cap=281 loop=0 hr=0x00000000
+[18:28:24.716] [RECENT] #5085 PS OK oldT=10->58 len=10924->15508 cap=283 loop=0 hr=0x00000000
+[18:28:24.716] [RECENT] #5086 PS OK oldT=10->58 len=10968->15552 cap=284 loop=0 hr=0x00000000
+[18:28:24.717] [RECENT] #5087 PS OK oldT=10->58 len=12168->16752 cap=324 loop=0 hr=0x00000000
+[18:28:24.717] [RECENT] #5088 PS OK oldT=10->58 len=10824->15408 cap=286 loop=0 hr=0x00000000
+[18:28:24.718] [RECENT] #5090 PS OK oldT=10->58 len=11808->16392 cap=310 loop=0 hr=0x00000000
+[18:28:24.718] [RECENT] #5089 PS OK oldT=10->58 len=11808->16392 cap=310 loop=0 hr=0x00000000
+[18:28:24.718] [RECENT] #5091 PS OK oldT=10->58 len=11484->16068 cap=302 loop=0 hr=0x00000000
+[18:28:24.719] [RECENT] #5092 PS OK oldT=10->58 len=11444->16028 cap=301 loop=0 hr=0x00000000
+[18:28:24.719] [RECENT] #5093 PS OK oldT=10->58 len=11444->16028 cap=301 loop=0 hr=0x00000000
+[18:28:24.720] [RECENT] #5095 PS OK oldT=10->58 len=11572->16156 cap=304 loop=0 hr=0x00000000
+[18:28:24.721] [RECENT] #5094 PS OK oldT=10->58 len=11528->16112 cap=303 loop=0 hr=0x00000000
+[18:28:24.721] [RECENT] #5099 PS FAIL oldT=10->58 len=12292->16876 cap=326 loop=0 hr=0x887A0005
+[18:28:24.722] [RECENT] #5100 PS FAIL oldT=10->58 len=11968->16552 cap=318 loop=0 hr=0x887A0005
+[18:28:24.722] [RECENT] #5096 PS OK oldT=10->58 len=12772->17356 cap=344 loop=0 hr=0x00000000
+[EXIT] Ozeti -> VS:893/0/0 | PS:3360/11/2 | CS:0/0/0 | GS:6 HS:0 DS:0
